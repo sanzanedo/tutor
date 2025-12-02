@@ -1,0 +1,43 @@
+import { GoogleGenAI } from "@google/genai";
+
+const apiKey = process.env.API_KEY;
+// Using gemini-2.5-flash as it is efficient for text correction tasks
+const ai = new GoogleGenAI({ apiKey: apiKey });
+
+export const evaluateStudentText = async (topic: string, studentText: string): Promise<string> => {
+  if (!apiKey) {
+    throw new Error("API Key no configurada. Por favor verifica las variables de entorno.");
+  }
+
+  try {
+    const prompt = `
+      Actúa como un experto profesor de ELE (Español como Lengua Extranjera) nivel B2.
+      
+      Contexto:
+      El alumno está realizando una tarea de expresión escrita.
+      Tema de debate: "${topic}".
+      
+      Texto del alumno:
+      "${studentText}"
+      
+      Instrucciones:
+      1. Evalúa brevemente si el texto se ajusta al tema propuesto.
+      2. Corrige los errores gramaticales encontrados (presta especial atención a los tiempos pasados: indefinido vs imperfecto, y al uso del subjuntivo).
+      3. Sugiere mejoras de vocabulario o conectores propios del nivel B2 (ej: sin embargo, por lo tanto, aunque, en cambio).
+      4. Da un consejo final breve y motivador.
+      
+      Formato de respuesta:
+      Usa Markdown para estructurar la respuesta con negritas y listas para que sea fácil de leer.
+    `;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+    });
+
+    return response.text || "No se pudo generar una corrección.";
+  } catch (error) {
+    console.error("Error calling Gemini API:", error);
+    throw new Error("Hubo un problema al conectar con el tutor virtual. Inténtalo de nuevo.");
+  }
+};
